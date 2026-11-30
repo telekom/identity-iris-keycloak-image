@@ -38,6 +38,25 @@ From this endpoint you will be able to access all metrics from all(!) realms no 
 
 ## Local development
 
+### Manual image builds
+
+Run the **Build image** workflow from `main` and set `source_ref` to the branch,
+tag, or commit to build. Leave `source_ref` empty to build the selected workflow
+ref. The required `tag` input names the resulting image; it does not select the
+source code. Workflow runs from `main`, including manual builds with a different
+`source_ref`, publish to `REGISTRY_REPO_TARDIS`. Manual runs from other branches
+use `REGISTRY_REPO_DHEI`; tag-push builds continue to use `REGISTRY_REPO_TARDIS`.
+
+For example, to build source tag `1.6.0` as image tag `1.6.0`:
+
+```bash
+gh workflow run build.yml --ref main -f source_ref=1.6.0 -f tag=1.6.0
+```
+
+Use `main` as the workflow ref when an older tag lacks this workflow or its
+`workflow_dispatch` trigger. GitHub loads the workflow from the selected workflow
+ref, independently of `source_ref`.
+
 ### Run Keycloak
 
 To run an on-the-fly development Keycloak on your local machine, follow these
