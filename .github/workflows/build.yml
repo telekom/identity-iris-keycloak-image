@@ -13,8 +13,7 @@ name: Build image
 
 # Required variables:
 # - REGISTRY_HOST: e.g. registry.example.com
-# - REGISTRY_REPO_DHEI: e.g. /org/project/keycloak
-# - REGISTRY_REPO_TARDIS: image repository used for main workflow runs and version tags
+# - REGISTRY_REPO_TARDIS: image repository used for all published builds
 
 # Required secrets:
 # - ARTIFACTORY_O28M_PUSH_USER: Container registry username
@@ -31,9 +30,9 @@ on:
         type: string
         required: false
       tag:
-        description: "Image tag for this build"
+        description: "Optional image tag override (defaults to the source ref)"
         type: string
-        required: true
+        required: false
   push:
     branches:
       - main
@@ -61,26 +60,31 @@ jobs:
       - name: Determine tag
         id: tag
         env:
+          DISPATCH_SOURCE_REF: ${{ inputs.source_ref }}
           DISPATCH_TAG: ${{ inputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
           REGISTRY_HOST: ${{ vars.REGISTRY_HOST }}
-          REGISTRY_REPO_DHEI: ${{ vars.REGISTRY_REPO_DHEI }}
           REGISTRY_REPO_TARDIS: ${{ vars.REGISTRY_REPO_TARDIS }}
         run: |
           set -euo pipefail
-          REPO="${REGISTRY_REPO_DHEI}"
-          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
-            REPO="${REGISTRY_REPO_TARDIS}"
-          fi
+          REPO="${REGISTRY_REPO_TARDIS}"
           if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "This workflow was triggered by workflow_dispatch."
-            TAG="${DISPATCH_TAG}"
+            if [[ -n "${DISPATCH_TAG}" ]]; then
+              TAG="${DISPATCH_TAG}"
+            elif [[ -n "${DISPATCH_SOURCE_REF}" ]]; then
+              TAG="${DISPATCH_SOURCE_REF#refs/tags/}"
+              TAG="${TAG#v}"
+            elif [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
+              TAG="latest"
+            else
+              TAG="${GITHUB_REF_POINT_SLUG}"
+            fi
           else
             if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
               echo "This workflow was triggered by a tag push ${GITHUB_REF}"
               TAG="${GITHUB_REF#refs/tags/}"
               TAG="${TAG#v}"
-              REPO="${REGISTRY_REPO_TARDIS}"
             else
               if [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
                 TAG="latest"
