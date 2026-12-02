@@ -11,6 +11,13 @@ SPDX-License-Identifier: CC0-1.0
 
 * update jdk version to fix the CVE-2026-114938 ([#27](https://github.com/telekom/identity-iris-keycloak-image/issues/27)) ([56284e7](https://github.com/telekom/identity-iris-keycloak-image/commit/56284e744b5ef429068657048778b91112440dba))
 
+# [1.7.0](https://github.com/telekom/identity-iris-keycloak-image/compare/1.6.0...1.7.0) (2026-12-02)
+
+
+### Features
+
+* update jdk version to fix the CVE-2026-114938 ([#27](https://github.com/telekom/identity-iris-keycloak-image/issues/27)) ([56284e7](https://github.com/telekom/identity-iris-keycloak-image/commit/56284e744b5ef429068657048778b91112440dba))
+
 # [1.6.0](https://github.com/telekom/identity-iris-keycloak-image/compare/1.5.2...1.6.0) (2026-08-25)
 
 
