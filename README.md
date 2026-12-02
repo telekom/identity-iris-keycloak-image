@@ -40,22 +40,33 @@ From this endpoint you will be able to access all metrics from all(!) realms no 
 
 ### Manual image builds
 
-Run the **Build image** workflow from `main` and set `source_ref` to the branch,
-tag, or commit to build. Leave `source_ref` empty to build the selected workflow
-ref. The image tag defaults to `source_ref` (with a leading `v` removed); set
-the optional `tag` input only to override it. All published builds use
-`REGISTRY_REPO_TARDIS`, including manual runs from any branch and tag-push builds.
-Pull request builds do not publish images.
+Run the **Build image** workflow (Actions → Build image → Run workflow):
 
-For example, to build source tag `1.6.0` as image tag `1.6.0`:
+- **Use workflow from** (dropdown): select the branch or tag to build.
+- **source_ref** (optional): enter a commit SHA to build a specific commit
+  instead of the selected branch/tag. GitHub does not support dynamic dropdowns
+  for workflow inputs, so this is a free-text field.
+- **tag** (optional): override the image tag. By default, the tag is derived
+  from `source_ref` or the selected branch/tag (leading `v` removed; `main`
+  becomes `latest`).
+
+All published builds use `REGISTRY_REPO_TARDIS`, including manual runs from any
+branch and tag-push builds. Pull request builds do not publish images.
+
+Examples:
 
 ```bash
-gh workflow run build.yml --ref main -f source_ref=1.6.0
+# Build a branch selected as the workflow ref
+gh workflow run build.yml --ref my-feature-branch
+
+# Build a specific commit
+gh workflow run build.yml --ref main -f source_ref=<commit-sha>
 ```
 
-Use `main` as the workflow ref when an older tag lacks this workflow or its
-`workflow_dispatch` trigger. GitHub loads the workflow from the selected workflow
-ref, independently of `source_ref`.
+Older tags that lack this workflow or its `workflow_dispatch` trigger cannot be
+run via the dropdown. In that case, select `main` and set `source_ref` to
+the tag (e.g. `1.6.0`). GitHub loads the workflow from the selected workflow ref,
+independently of `source_ref`.
 
 ### Run Keycloak
 

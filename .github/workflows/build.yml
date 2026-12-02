@@ -9,7 +9,8 @@ name: Build image
 # - with "latest" if built on the main branch
 # - with "<branch slug>-<run id>" if built in a PR (build only; not published)
 # - with the tag if built on tag
-# - with the provided tag if dispatched manually
+# - if dispatched manually: with the provided tag, otherwise derived from
+#   source_ref (commit SHA) or the branch/tag selected in "Use workflow from"
 
 # Required variables:
 # - REGISTRY_HOST: e.g. registry.example.com
@@ -25,12 +26,15 @@ on:
       - main
   workflow_dispatch:
     inputs:
+      # Branch/tag selection is done via the built-in "Use workflow from" dropdown.
+      # GitHub does not support dynamic dropdowns for inputs, so this field is only
+      # for overriding the source with a commit SHA (or a ref lacking this workflow).
       source_ref:
-        description: "Source branch, tag, or commit to build (defaults to the selected workflow ref)"
+        description: "Optional: commit SHA (or ref) to build instead of the branch/tag selected above"
         type: string
         required: false
       tag:
-        description: "Optional image tag override (defaults to the source ref)"
+        description: "Optional: image tag override (defaults to the selected branch/tag or commit SHA)"
         type: string
         required: false
   push:
@@ -74,6 +78,10 @@ jobs:
               TAG="${DISPATCH_TAG}"
             elif [[ -n "${DISPATCH_SOURCE_REF}" ]]; then
               TAG="${DISPATCH_SOURCE_REF#refs/tags/}"
+              TAG="${TAG#refs/heads/}"
+              TAG="${TAG#v}"
+            elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+              TAG="${GITHUB_REF#refs/tags/}"
               TAG="${TAG#v}"
             elif [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
               TAG="latest"
