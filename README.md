@@ -16,7 +16,7 @@ identity provider with custom extensions. This _IKI_ comes with selected
 
 Use original Keycloak image from quay.io/keycloak/ or mirror it if needed
 to your specific repository and provide its destination inside the Dockerfile. In this version the Keycloak image with
-tag **26.0.8** is used.
+tag **26.8.2** is used.
 
 ## Chart
 

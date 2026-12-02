@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Keycloak version set in gitlab-ci
-ARG BASE_IMAGE_TAG=26.7.2
+ARG BASE_IMAGE_TAG=26.8.2
 
 FROM eclipse-temurin:21.0.13.1_2-jdk-alpine-3.24 AS extensionbuilder
 
