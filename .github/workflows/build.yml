@@ -13,8 +13,7 @@ name: Build image
 
 # Required variables:
 # - REGISTRY_HOST: e.g. registry.example.com
-# - REGISTRY_REPO_DHEI: e.g. /org/project/keycloak
-# - REGISTRY_REPO_TARDIS: image repository used for version tags
+# - REGISTRY_REPO_TARDIS: image repository used for all published builds
 
 # Required secrets:
 # - ARTIFACTORY_O28M_PUSH_USER: Container registry username
@@ -26,10 +25,14 @@ on:
       - main
   workflow_dispatch:
     inputs:
-      tag:
-        description: "Image tag for this build"
+      source_ref:
+        description: "Source branch, tag, or commit to build (defaults to the selected workflow ref)"
         type: string
-        required: true
+        required: false
+      tag:
+        description: "Optional image tag override (defaults to the source ref)"
+        type: string
+        required: false
   push:
     branches:
       - main
@@ -48,28 +51,41 @@ jobs:
       image-tag: ${{ steps.tag.outputs.image-tag }}
       registry-repo: ${{ steps.tag.outputs.registry-repo }}
     steps:
+      - name: Checkout source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
       - name: Inject slug vars
         uses: rlespinasse/github-slug-action@9e7def61550737ba68c62d34a32dd31792e3f429 #v5.5.0
       - name: Determine tag
         id: tag
         env:
+          DISPATCH_SOURCE_REF: ${{ inputs.source_ref }}
           DISPATCH_TAG: ${{ inputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
           REGISTRY_HOST: ${{ vars.REGISTRY_HOST }}
-          REGISTRY_REPO_DHEI: ${{ vars.REGISTRY_REPO_DHEI }}
           REGISTRY_REPO_TARDIS: ${{ vars.REGISTRY_REPO_TARDIS }}
         run: |
           set -euo pipefail
-          REPO="${REGISTRY_REPO_DHEI}"
+          REPO="${REGISTRY_REPO_TARDIS}"
           if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             echo "This workflow was triggered by workflow_dispatch."
-            TAG="${DISPATCH_TAG}"
+            if [[ -n "${DISPATCH_TAG}" ]]; then
+              TAG="${DISPATCH_TAG}"
+            elif [[ -n "${DISPATCH_SOURCE_REF}" ]]; then
+              TAG="${DISPATCH_SOURCE_REF#refs/tags/}"
+              TAG="${TAG#v}"
+              TAG="${TAG//\//-}"
+            elif [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
+              TAG="latest"
+            else
+              TAG="${GITHUB_REF_POINT_SLUG}"
+            fi
           else
             if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
               echo "This workflow was triggered by a tag push ${GITHUB_REF}"
               TAG="${GITHUB_REF#refs/tags/}"
               TAG="${TAG#v}"
-              REPO="${REGISTRY_REPO_TARDIS}"
             else
               if [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
                 TAG="latest"
@@ -111,6 +127,7 @@ jobs:
         env:
           DOCKER_BUILD_SUMMARY: false
         with:
+          context: .
           tags: ${{ vars.REGISTRY_HOST }}${{ steps.tag.outputs.registry-repo }}:${{ steps.tag.outputs.image-tag }}
           cache-from: type=registry,ref=${{ vars.REGISTRY_HOST }}${{ steps.tag.outputs.registry-repo }}:latest
           cache-to: type=inline
@@ -122,6 +139,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a #v7.3.0
         with:
+          context: .
           tags: keycloak:${{ steps.tag.outputs.image-tag }}
           provenance: false
           push: false
