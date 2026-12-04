@@ -75,6 +75,7 @@ jobs:
             elif [[ -n "${DISPATCH_SOURCE_REF}" ]]; then
               TAG="${DISPATCH_SOURCE_REF#refs/tags/}"
               TAG="${TAG#v}"
+              TAG="${TAG//\//-}"
             elif [[ "${GITHUB_REF_POINT_SLUG}" == "main" ]]; then
               TAG="latest"
             else
